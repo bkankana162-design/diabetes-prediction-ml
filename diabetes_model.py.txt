@@ -1,0 +1,93 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.model_selection import train_test_split,cross_val_score
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+
+#load dataset
+data = pd.read_csv("diabetes.csv")
+pip install pandas numpy scikit-learn matplotlib seaborn
+data.head()
+print(data.describe())
+print("First 5 Rows")
+print(data.head())
+
+print("\nDataset Shape:", data.shape)
+
+print((data == 0).sum())
+cols = ['Glucose','BloodPressure','SkinThickness','Insulin','BMI']
+
+data[cols] = data[cols].replace(0, np.nan)
+data.fillna(data.median(), inplace=True)
+print((data == 0).sum())
+print(data.isnull().sum())
+plt.figure(figsize=(10,6))
+sns.boxplot(data=data)
+plt.title("Boxplot for Outlier Detection")
+plt.show()
+X = data.drop("Outcome", axis=1)
+y = data["Outcome"]
+print(data['Outcome'].value_counts())
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+models = {
+    "Logistic Regression": LogisticRegression(),
+    "Random Forest": RandomForestClassifier(n_estimators=200, random_state=42),
+    "Gradient Boosting": GradientBoostingClassifier(n_estimators=300, random_state=42)
+}
+from sklearn.model_selection import GridSearchCV
+from sklearn.ensemble import GradientBoostingClassifier
+
+params = {
+    "n_estimators":[200,300,400],
+    "learning_rate":[0.01,0.03,0.05],
+    "max_depth":[3,4,5]
+}
+
+grid = GridSearchCV(GradientBoostingClassifier(), params, cv=5)
+
+grid.fit(X_train, y_train)
+
+print("Best parameters:", grid.best_params_)
+for name, model in models.items():
+    
+    model.fit(X_train, y_train)
+    
+    y_pred = model.predict(X_test)
+    
+    accuracy = accuracy_score(y_test, y_pred)
+    
+    print(name, "Accuracy:", accuracy)
+from sklearn.model_selection import cross_val_score
+
+scores = cross_val_score(model, X, y, cv=5)
+
+print("Average Accuracy:", scores.mean())
+cm = confusion_matrix(y_test, y_pred)
+
+sns.heatmap(cm, annot=True, fmt="d")
+plt.title("Confusion Matrix")
+plt.xlabel("Predicted")
+plt.ylabel("Actual")
+plt.show()
+from sklearn.model_selection import cross_val_score
+
+scores = cross_val_score(model, X, y, cv=5)
+
+print("Average Accuracy:", scores.mean())
+rint("\nClassification Report:\n")
+print(classification_report(y_test, y_pred))
+importance = pd.Series(model.feature_importances_, index=X.columns)
+
+importance.sort_values().plot(kind="barh")
+plt.title("Feature Importance")
+plt.show()
